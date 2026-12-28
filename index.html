@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Archivo visual de 17 obras de Mateo Mihalache Monroy: proyectos, análisis arquitectónico, historia y estudios urbanos.">
+    <title>Mateo Mihalache Monroy — Portfolio de arquitectura</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <header class="topline">
+      <a class="wordmark" href="./index.html" aria-label="Portfolio de Mateo Mihalache Monroy, inicio">
+        Mateo Mihalache Monroy
+      </a>
+      <p class="affiliation">ETSAM (UPM) · Berliner Hochschule für Technik (BHT)</p>
+      <a class="instagram-link" href="https://instagram.com/mihalache.arch" target="_blank" rel="noreferrer noopener">@mihalache.arch</a>
+      <a class="linkedin-link" href="https://www.linkedin.com/in/mateo-mihalache-690802250/" target="_blank" rel="noreferrer noopener">LinkedIn</a>
+      <p id="record-count">17 OBRAS</p>
+    </header>
+
+    <main>
+      <div id="archive-screen" class="view-screen">
+        <div id="archive-intro">
+          <section class="cover" aria-labelledby="page-title">
+            <p class="cover-index">ARCHIVO VISUAL / 17 OBRAS · ETSAM · BHT</p>
+            <h1 id="page-title">Archivo<br>de arquitectura</h1>
+            <p class="cover-route">ANÁLISIS · HISTORIA / TEORÍA<br><span>PROYECTOS · CIUDAD Y URBANISMO</span></p>
+            <div class="cover-mark" aria-hidden="true">
+              <span class="geometry-square"></span>
+              <span class="geometry-rectangle"></span>
+              <span class="geometry-triangle"></span>
+              <span class="geometry-rule"></span>
+              <svg class="geometry-math" viewBox="0 0 144 89" fill="none" aria-hidden="true">
+                <path d="M1 88h55V33H1V1h89v89h53V1" />
+                <path d="M1 88a55 55 0 0 1 55-55 34 34 0 0 1 34 34 21 21 0 0 1 21-21 13 13 0 0 1 13 13 8 8 0 0 1 8-8" />
+                <path d="M1 1h89M56 33h34M90 63h21M111 76h13" />
+              </svg>
+            </div>
+          </section>
+
+          <section class="selection-bar" aria-labelledby="mode-title">
+            <div>
+              <p id="mode-eyebrow" class="mode-eyebrow">PORTFOLIO / 17 OBRAS</p>
+              <h2 id="mode-title" tabindex="-1">Obras por disciplina</h2>
+            </div>
+          </section>
+        </div>
+
+        <section id="archivo" class="archive-view" aria-label="Archivo de obras">
+          <section class="catalog-controls" aria-label="Filtrar obras por disciplina">
+            <nav class="filters" id="filters" aria-label="Filtrar por disciplina">
+              <button class="filter is-active" type="button" data-filter="Todos" aria-pressed="true">Todos</button>
+            </nav>
+          </section>
+          <div id="catalog" class="catalog" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <section id="detail-view" class="detail-view" aria-live="polite" hidden>
+        <nav class="detail-navigation" aria-label="Navegación de la obra">
+          <a href="#archivo">← Volver al archivo</a>
+          <div id="detail-pagination" class="detail-pagination" aria-label="Navegar obras por fecha"></div>
+        </nav>
+        <div id="detail-content"></div>
+      </section>
+    </main>
+
+    <dialog id="image-lightbox" class="image-lightbox" aria-labelledby="lightbox-caption">
+      <button class="lightbox-close" type="button" aria-label="Cerrar imagen ampliada" data-close-lightbox>×</button>
+      <button id="lightbox-prev" class="lightbox-arrow lightbox-prev" type="button" aria-label="Imagen anterior">←</button>
+      <figure>
+        <img id="lightbox-image" alt="">
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+      <button id="lightbox-next" class="lightbox-arrow lightbox-next" type="button" aria-label="Imagen siguiente">→</button>
+    </dialog>
+
+    <noscript>
+      <p class="noscript">El portfolio necesita JavaScript para cargar la selección editorial.</p>
+    </noscript>
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>
