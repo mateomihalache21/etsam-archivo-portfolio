@@ -12,6 +12,9 @@ const lightboxImage = document.querySelector("#lightbox-image");
 const lightboxCaption = document.querySelector("#lightbox-caption");
 const lightboxPrevious = document.querySelector("#lightbox-prev");
 const lightboxNext = document.querySelector("#lightbox-next");
+const repositoryBaseUrl = new URL("../", import.meta.url);
+const metadataUrl = new URL("docs/proyectos_meta.json", repositoryBaseUrl);
+const indexUrl = new URL("docs/INDICE_ARCHIVOS.md", repositoryBaseUrl);
 
 const codeMetadata = {
   "P2-EF-LV": { course: "Proyectos II / Ud. Maruri", discipline: "Proyectos" },
@@ -224,8 +227,35 @@ function cleanCode(value) {
   return value.replaceAll("`", "").trim();
 }
 
+function normalizeRepositoryPath(path) {
+  if (typeof path !== "string" || !path.trim()) {
+    throw new Error("La ruta del archivo está vacía o no es texto.");
+  }
+
+  const segments = path.trim().replaceAll("\\", "/").replace(/^\.\/+/, "").split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    throw new Error(`Ruta relativa no válida: ${path}`);
+  }
+  return segments.join("/");
+}
+
+function normalizeAssetPath(path) {
+  if (typeof path !== "string" || !path.trim()) return "";
+
+  const normalized = path.trim().replaceAll("\\", "/").replace(/^\.\/+/, "");
+  const assetMarker = "portfolio/assets/";
+  const markerIndex = normalized.lastIndexOf(assetMarker);
+  if (markerIndex >= 0) return normalized.slice(markerIndex);
+  if (normalized.startsWith("assets/")) return `portfolio/${normalized}`;
+  if (!normalized.includes("/") && /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(normalized)) {
+    return `portfolio/assets/${normalized}`;
+  }
+  return "";
+}
+
 function rootFileUrl(path) {
-  return "../" + path.split("/").map(encodeURIComponent).join("/");
+  const normalizedPath = normalizeRepositoryPath(path);
+  return new URL(normalizedPath.split("/").map(encodeURIComponent).join("/"), repositoryBaseUrl).href;
 }
 
 function paletteFor(code, discipline) {
@@ -276,17 +306,46 @@ function projectId(index) {
   return `obra-${String(index + 1).padStart(2, "0")}`;
 }
 
-function parseMetadata(manifest) {
-  if (!manifest || manifest.version !== 1 || !manifest.proyectos || typeof manifest.proyectos !== "object") {
-    throw new Error("El manifiesto no tiene la estructura esperada.");
+function metadataEntries(manifest) {
+  if (!manifest || typeof manifest !== "object") {
+    throw new Error("El JSON del catálogo debe contener un objeto o un array.");
   }
 
-  return Object.entries(manifest.proyectos)
+  const projects = Array.isArray(manifest)
+    ? manifest
+    : manifest.proyectos ?? manifest.projects;
+
+  if (Array.isArray(projects)) {
+    return projects.map((metadata, index) => {
+      if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+        throw new Error(`Metadatos no válidos en la posición ${index}.`);
+      }
+      const path = metadata.archivo ?? metadata.sourcePath ?? metadata.ruta ?? metadata.path;
+      return [normalizeRepositoryPath(path), metadata];
+    });
+  }
+
+  if (projects && typeof projects === "object") {
+    return Object.entries(projects).map(([path, metadata]) => [
+      normalizeRepositoryPath(path),
+      metadata,
+    ]);
+  }
+
+  throw new Error("No se encontró una colección de proyectos en el JSON.");
+}
+
+function parseMetadata(manifest) {
+  const entries = metadataEntries(manifest);
+  if (!entries.length) throw new Error("El JSON del catálogo no contiene proyectos.");
+
+  return entries
     .sort(([pathA], [pathB]) =>
       pathA.localeCompare(pathB, "es", { sensitivity: "base" }) || pathA.localeCompare(pathB),
     )
-    .map(([path, metadata]) => {
-      if (!metadata || typeof metadata !== "object") {
+    .map(([sourcePath, metadata]) => {
+      const path = normalizeRepositoryPath(sourcePath);
+      if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
         throw new Error(`Metadatos no válidos para ${path}.`);
       }
 
@@ -301,11 +360,13 @@ function parseMetadata(manifest) {
 
       const gallery = Array.isArray(metadata.galeria)
         ? metadata.galeria
-          .filter((imagePath) =>
-            typeof imagePath === "string" && imagePath.startsWith("portfolio/assets/"),
-          )
+          .map(normalizeAssetPath)
+          .filter(Boolean)
           .map(rootFileUrl)
         : [];
+      const coverPath = normalizeAssetPath(
+        metadata.portada_img ?? metadata.portada ?? metadata.cover_image ?? metadata.cover,
+      );
 
       return {
         code,
@@ -326,10 +387,7 @@ function parseMetadata(manifest) {
         summary: metadata.resumen && !/^pendiente\b/i.test(metadata.resumen)
           ? metadata.resumen
           : "",
-        coverUrl: typeof metadata.portada_img === "string"
-          && metadata.portada_img.startsWith("portfolio/assets/")
-          ? rootFileUrl(metadata.portada_img)
-          : "",
+        coverUrl: coverPath ? rootFileUrl(coverPath) : "",
         gallery,
         isPdf,
         documentAvailable: null,
@@ -337,7 +395,6 @@ function parseMetadata(manifest) {
         tint: palette.tint,
       };
     })
-    .filter((record) => record.coverUrl)
     .map((record, index) => ({ ...record, id: projectId(index) }));
 }
 
@@ -361,7 +418,9 @@ function parseIndex(markdown) {
 
     const filename = linkMatch[1];
     const indexLink = linkMatch[2].trim().replace(/^</, "").replace(/>$/, "");
-    const sourcePath = decodeURIComponent(indexLink);
+    const sourcePath = normalizeRepositoryPath(
+      decodeURIComponent(indexLink).replace(/^(?:\.\.\/)+/, ""),
+    );
     const meta = codeMetadata[code] ?? {};
     const discipline = meta.discipline ?? "No listada";
     const palette = paletteFor(code, discipline);
@@ -375,12 +434,12 @@ function parseIndex(markdown) {
       date: "",
       discipline,
       filename,
-      href: "../docs/" + indexLink,
+      href: rootFileUrl(sourcePath),
       title: meta.course || (code.startsWith("SIN-COD") ? "Proyecto académico" : code),
       note: "",
       sectionNote: "",
       summary: "",
-      coverUrl: isImage ? "../docs/" + indexLink : "",
+      coverUrl: isImage ? rootFileUrl(sourcePath) : "",
       gallery: [],
       isPdf,
       accent: palette.accent,
@@ -926,30 +985,37 @@ reducedMotion.addEventListener?.("change", (event) => {
 });
 
 async function init() {
+  let metadataError = "";
+
   try {
-    const response = await fetch("../docs/proyectos_meta.json");
-    if (response.ok) {
-      try {
-        records = parseMetadata(await response.json());
-      } catch (error) {
-        console.error("No se pudo interpretar docs/proyectos_meta.json; se usará el índice Markdown.", error);
-      }
-    } else if (response.status !== 404) {
-      console.warn(`No se pudo cargar docs/proyectos_meta.json (HTTP ${response.status}); se usará el índice Markdown.`);
-    }
+    const response = await fetch(metadataUrl, { cache: "no-cache" });
+    if (!response.ok) throw new Error(`HTTP ${response.status} en ${response.url}`);
+    records = parseMetadata(await response.json());
+    console.info(`Catálogo cargado desde ${response.url}: ${records.length} proyectos.`);
   } catch (error) {
-    console.warn("No se pudo cargar docs/proyectos_meta.json; se usará el índice Markdown.", error);
+    metadataError = error instanceof Error ? error.message : String(error);
+    console.error(`No se pudo cargar o interpretar ${metadataUrl.href}; se probará el índice Markdown.`, error);
   }
 
   if (!records.length) {
     try {
-      const response = await fetch("../docs/INDICE_ARCHIVOS.md");
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const response = await fetch(indexUrl, { cache: "no-cache" });
+      if (!response.ok) throw new Error(`HTTP ${response.status} en ${response.url}`);
       records = parseIndex(await response.text());
+      if (!records.length) throw new Error("El índice Markdown no contiene archivos compatibles.");
+      console.info(`Catálogo de respaldo cargado desde ${response.url}: ${records.length} archivos.`);
     } catch (error) {
       records = [];
-      loadError = "No se pudo cargar el catálogo. Comprueba que la página se sirve desde un servidor HTTP.";
-      console.error("No se pudo cargar el catálogo del archivo.", error);
+      const indexError = error instanceof Error ? error.message : String(error);
+      loadError = metadataError
+        ? `El JSON respondió, pero no se pudo procesar (${metadataError}). También falló el índice de respaldo (${indexError}).`
+        : `No se pudo cargar el catálogo (${indexError}). Comprueba la ruta del JSON y del índice en la publicación.`;
+      console.error("No se pudo cargar el catálogo del archivo.", {
+        metadataUrl: metadataUrl.href,
+        metadataError: metadataError || null,
+        indexUrl: indexUrl.href,
+        indexError,
+      });
     }
   }
   buildFilters();
