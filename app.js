@@ -26,47 +26,47 @@ const codeMetadata = {
 };
 
 const codePalette = {
-  "P2-EF-LV": { accent: "#883B49", tint: "#F5E5E6" },
-  "P3-RIV": { accent: "#78374E", tint: "#F3E3E8" },
-  "P4-TEL": { accent: "#913E4C", tint: "#F6E4E5" },
-  "P5-OLO": { accent: "#87483B", tint: "#F4E6DF" },
-  AA: { accent: "#713849", tint: "#F2E3E7" },
-  URB: { accent: "#753C4A", tint: "#F2E4E6" },
-  "CYM-EQ17": { accent: "#85414B", tint: "#F4E5E4" },
-  TC1: { accent: "#4D3938", tint: "#EEE6E2" },
-  TC2: { accent: "#68434A", tint: "#F0E6E7" },
-  "SIN-COD": { accent: "#594744", tint: "#F0E8E3" },
+  "P2-EF-LV": { accent: "#804255", tint: "#F2E7E9" },
+  "P3-RIV": { accent: "#6C4558", tint: "#F0E8EB" },
+  "P4-TEL": { accent: "#915267", tint: "#F4E7E9" },
+  "P5-OLO": { accent: "#984A5D", tint: "#F2E7E9" },
+  AA: { accent: "#733F51", tint: "#F2E7E9" },
+  URB: { accent: "#70535D", tint: "#F1E8EA" },
+  "CYM-EQ17": { accent: "#604851", tint: "#EDE7E8" },
+  TC1: { accent: "#73515B", tint: "#F0E8EB" },
+  TC2: { accent: "#8C4D60", tint: "#F3E7E9" },
+  "SIN-COD": { accent: "#493D41", tint: "#EFE9EA" },
 };
 
 const disciplineIdentities = {
   Proyectos: {
     slug: "proyectos",
-    accent: "#B85662",
-    tint: "#F5E8E7",
+    accent: "#984A5D",
+    tint: "#F2E7E9",
     mark: `<path d="M9 40V8h30M18 40V18h21M9 18h9M18 29h21M29 18v22"/>`,
   },
   Urbanismo: {
     slug: "urbanismo",
-    accent: "#76515A",
-    tint: "#F0E8E7",
+    accent: "#70535D",
+    tint: "#F1E8EA",
     mark: `<path d="M8 10h32M8 20h32M8 30h32M8 40h32M10 8v32M20 8v32M30 8v32M40 8v32"/><rect x="21" y="21" width="8" height="8" fill="currentColor" stroke="none"/>`,
   },
   "Historia/Teoría": {
     slug: "historia-teoria",
-    accent: "#80604F",
-    tint: "#F2ECE5",
+    accent: "#73515B",
+    tint: "#F0E8EB",
     mark: `<path d="M9 40V27a15 15 0 0 1 15-15M24 12a15 15 0 0 1 15 15v13M7 25h34M13 22v6M35 22v6"/>`,
   },
   Análisis: {
     slug: "analisis",
-    accent: "#584B52",
-    tint: "#EEE9E7",
+    accent: "#804255",
+    tint: "#F2E7E9",
     mark: `<path d="M9 10h30M9 20h30M9 30h30M9 40h30M10 9v30M20 9v30M30 9v30M40 9v30M13 34l9-10 6 3 8-12m-5 0h5v5"/>`,
   },
   default: {
     slug: "archivo",
-    accent: "#594744",
-    tint: "#F0E8E3",
+    accent: "#493D41",
+    tint: "#EFE9EA",
     mark: `<path d="M9 12h30M9 24h30M9 36h30M12 9v30M24 9v30M36 9v30"/>`,
   },
 };
@@ -77,8 +77,63 @@ const disciplinePalette = Object.fromEntries(
     .map(([name, identity]) => [name, identity]),
 );
 
+const archiveSections = [
+  {
+    key: "proyectos",
+    title: "Proyectos",
+    matches: (record) => record.discipline === "Proyectos",
+    identity: "Proyectos",
+    subsections: [
+      {
+        key: "proyectos-5-olot",
+        title: "Proyectos 5 — Olot",
+        matches: (record) => record.code === "P5-OLO"
+          || (/proyectos (?:v|5)\b/i.test(record.course) && /maroto/i.test(record.course)),
+      },
+    ],
+  },
+  {
+    key: "analisis",
+    title: "Análisis",
+    matches: (record) => record.discipline === "Análisis",
+    identity: "Análisis",
+  },
+  {
+    key: "urbanismo",
+    title: "Urbanismo",
+    matches: (record) => record.discipline === "Urbanismo",
+    identity: "Urbanismo",
+    subsections: [
+      {
+        key: "ciudad-medio",
+        title: "Ciudad y medio",
+        matches: (record) => record.course === "La Ciudad y el Medio",
+        rank: (record) => {
+          const filename = record.filename.toLocaleLowerCase("es");
+          const workshopPart = filename.match(/taller i \(parte ([1-3])\)/i);
+          if (workshopPart) return Number(workshopPart[1]);
+          if (/taller 2.*an[aá]lisis urbanos/i.test(filename)) return 4;
+          if (/taller 2.*paneles completos/i.test(filename)) return 5;
+          return Number.POSITIVE_INFINITY;
+        },
+      },
+      {
+        key: "urbanismo-ciudad",
+        title: "Urbanismo",
+        matches: (record) => record.course === "Ciudad y Urbanismo",
+      },
+    ],
+  },
+  {
+    key: "otras-cosas",
+    title: "Otras cosas",
+    matches: (record) => record.discipline === "Otros documentos y publicaciones",
+    identity: "Historia/Teoría",
+  },
+];
+
 let records = [];
-let activeFilter = "Todos";
+let activeFilter = "todos";
 let loadError = "";
 let activeGallery = [];
 let activeGalleryIndex = 0;
@@ -87,7 +142,7 @@ let activeScreen = null;
 let routeTransitionId = 0;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const transitionEasing = "cubic-bezier(0.16, 1, 0.3, 1)";
+const transitionEasing = "cubic-bezier(0.76, 0, 0.24, 1)";
 const imageMaxWidths = {
   card: { wide: "820px", landscape: "680px", square: "560px", portrait: "460px" },
   gallery: { wide: "1120px", landscape: "900px", square: "720px", portrait: "560px" },
@@ -143,6 +198,9 @@ function compareChronologically(recordA, recordB) {
   const dateA = dateSortValue(recordA.date);
   const dateB = dateSortValue(recordB.date);
   if (dateA !== dateB) return dateA < dateB ? -1 : 1;
+  if (Number.isInteger(recordA.order) && Number.isInteger(recordB.order) && recordA.order !== recordB.order) {
+    return recordA.order - recordB.order;
+  }
   return recordA.sourcePath.localeCompare(recordB.sourcePath, "es", { sensitivity: "base" })
     || recordA.sourcePath.localeCompare(recordB.sourcePath);
 }
@@ -253,6 +311,7 @@ function parseMetadata(manifest) {
         code,
         course: metadata.curso || "Curso no indicado",
         date: typeof metadata.fecha === "string" ? metadata.fecha : "",
+        order: Number.isInteger(metadata.orden) ? metadata.orden : null,
         discipline,
         filename,
         sourcePath: path,
@@ -273,6 +332,7 @@ function parseMetadata(manifest) {
           : "",
         gallery,
         isPdf,
+        documentAvailable: null,
         accent: palette.accent,
         tint: palette.tint,
       };
@@ -338,33 +398,57 @@ function parseIndex(markdown) {
 }
 
 function buildFilters() {
-  const disciplines = [...new Set(records.map((record) => record.discipline))]
-    .filter((discipline) => discipline !== "No listada")
-    .sort((a, b) => a.localeCompare(b, "es"));
-
   filters.replaceChildren();
-  for (const name of ["Todos", ...disciplines]) {
+  const options = [{ key: "todos", title: "Todo el archivo" }, ...archiveSections.map(({ key, title }) => ({ key, title }))];
+  for (const { key, title } of options) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `filter${name === activeFilter ? " is-active" : ""}`;
-    button.dataset.filter = name;
-    button.setAttribute("aria-pressed", name === activeFilter ? "true" : "false");
-    if (name !== "Todos") {
-      const identity = disciplineIdentity(name);
+    button.className = `filter${key === activeFilter ? " is-active" : ""}`;
+    button.dataset.filter = key;
+    button.setAttribute("aria-pressed", key === activeFilter ? "true" : "false");
+    if (key !== "todos") {
+      const section = archiveSections.find((item) => item.key === key);
+      const identity = disciplineIdentity(section.identity);
       button.style.setProperty("--accent", identity.accent);
       button.append(document.createRange().createContextualFragment(
-        disciplineMarkMarkup(name, "discipline-mark filter-mark"),
+        disciplineMarkMarkup(section.identity, "discipline-mark filter-mark"),
       ));
     }
     const label = document.createElement("span");
-    label.textContent = name;
+    label.textContent = title;
     button.append(label);
     filters.append(button);
   }
 }
 
-function matches(record) {
-  return activeFilter === "Todos" || record.discipline === activeFilter;
+function recordsForSection(section) {
+  return records.filter(section.matches).sort((a, b) => {
+    if (section.rank) {
+      const rankA = section.rank(a);
+      const rankB = section.rank(b);
+      if (rankA !== rankB) return rankA - rankB;
+    }
+    return compareChronologically(a, b);
+  });
+}
+
+function documentActionMarkup(record) {
+  if (record.documentAvailable === false) {
+    return `<span class="document-action is-unavailable" data-document-id="${record.id}" aria-live="polite">Documento aún no disponible</span>`;
+  }
+  if (record.documentAvailable === null) {
+    return `<span class="document-action is-checking" data-document-id="${record.id}" aria-live="polite">Comprobando documento…</span>`;
+  }
+  const label = record.documentAvailable === "unverified"
+    ? "Abrir archivo ↗"
+    : record.isPdf ? "Abrir PDF ↗" : "Abrir imagen ↗";
+  return `<a class="document-action" data-document-id="${record.id}" href="${escapeHtml(record.href)}" target="_blank" rel="noreferrer noopener">${label}</a>`;
+}
+
+function visibleRecords() {
+  if (activeFilter === "todos") return records;
+  const section = archiveSections.find((item) => item.key === activeFilter);
+  return section ? records.filter(section.matches) : [];
 }
 
 function projectSpread(record, index) {
@@ -412,14 +496,20 @@ function projectSpread(record, index) {
   footer.className = "spread-meta";
   footer.textContent = record.discipline;
   spread.append(footer);
+
+  const documentAction = document.createElement("div");
+  documentAction.className = "spread-document";
+  documentAction.innerHTML = documentActionMarkup(record);
+  spread.append(documentAction);
   return spread;
 }
 
 function renderArchive() {
-  const visible = records.filter(matches);
+  const visible = visibleRecords();
   count.textContent = `${String(visible.length).padStart(2, "0")} OBRAS`;
   modeEyebrow.textContent = `PORTFOLIO / ${String(visible.length).padStart(2, "0")} OBRAS`;
-  modeTitle.textContent = activeFilter === "Todos" ? "Obras por disciplina" : activeFilter;
+  const selectedSection = archiveSections.find((item) => item.key === activeFilter);
+  modeTitle.textContent = selectedSection ? selectedSection.title : "Archivo completo";
 
   if (!visible.length) {
     catalog.innerHTML = `
@@ -431,50 +521,99 @@ function renderArchive() {
     return;
   }
 
-  const groups = new Map();
-  for (const record of visible) {
-    if (!groups.has(record.discipline)) groups.set(record.discipline, []);
-    groups.get(record.discipline).push(record);
-  }
-
   const fragment = document.createDocumentFragment();
   let cardIndex = 0;
-  [...groups.entries()]
-    .sort(([disciplineA], [disciplineB]) => disciplineA.localeCompare(disciplineB, "es"))
-    .forEach(([discipline, group], groupIndex) => {
-      const identity = disciplineIdentity(discipline);
-      const section = document.createElement("section");
-      section.className = "discipline-group";
-      section.dataset.discipline = identity.slug;
-      section.style.setProperty("--accent", identity.accent);
-      section.style.setProperty("--tint", identity.tint);
-      section.setAttribute("aria-labelledby", `discipline-${groupIndex}`);
-      const sectionNote = group.find((record) => record.sectionNote.trim())?.sectionNote ?? "";
-      group.sort(compareChronologically);
-      section.innerHTML = `
-        <header class="discipline-heading">
-          <p>DISCIPLINA / ${String(groupIndex + 1).padStart(2, "0")}</p>
-          <div class="discipline-heading-title">
-            ${disciplineMarkMarkup(discipline)}
-            <h3 id="discipline-${groupIndex}">${formatInlineMarkup(discipline)}</h3>
-          </div>
-          <span>${String(group.length).padStart(2, "0")} OBRAS</span>
-          ${sectionNote.trim() ? `<p class="discipline-note">${formatInlineMarkup(sectionNote)}</p>` : ""}
-        </header>
-        <div class="project-grid"></div>
-      `;
-      const grid = section.querySelector(".project-grid");
-      group.forEach((record, index) => {
+  const sections = archiveSections
+    .map((section) => ({ ...section, records: recordsForSection(section) }))
+    .filter((section) => section.records.length && (activeFilter === "todos" || section.key === activeFilter));
+
+  sections.forEach((sectionSpec, sectionIndex) => {
+    const identity = disciplineIdentity(sectionSpec.identity);
+    const section = document.createElement("section");
+    section.className = "discipline-group";
+    section.dataset.discipline = identity.slug;
+    section.dataset.section = sectionSpec.key;
+    section.style.setProperty("--accent", identity.accent);
+    section.style.setProperty("--tint", identity.tint);
+    section.setAttribute("aria-labelledby", `discipline-${sectionIndex}`);
+    section.innerHTML = `
+      <header class="discipline-heading">
+        <p>ARCHIVO / ${String(sectionIndex + 1).padStart(2, "0")}</p>
+        <div class="discipline-heading-title">
+          ${disciplineMarkMarkup(sectionSpec.identity)}
+          <h3 id="discipline-${sectionIndex}">${escapeHtml(sectionSpec.title)}</h3>
+        </div>
+        <span>${String(sectionSpec.records.length).padStart(2, "0")} OBRAS</span>
+      </header>
+    `;
+
+    const addGrid = (parent, group, title = "", subsectionIndex = 0, rank = null) => {
+      const ordered = [...group].sort((a, b) => {
+        if (rank) {
+          const rankA = rank(a);
+          const rankB = rank(b);
+          if (rankA !== rankB) return rankA - rankB;
+        }
+        if (sectionSpec.key === "analisis") {
+          const analysisRank = (record) => {
+            const match = record.title.match(/\bP([1-4])\b/i);
+            return match ? Number(match[1]) : Number.POSITIVE_INFINITY;
+          };
+          const rankA = analysisRank(a);
+          const rankB = analysisRank(b);
+          if (rankA !== rankB) return rankA - rankB;
+        }
+        return compareChronologically(a, b);
+      });
+      let gridParent = parent;
+      if (title) {
+        const subsection = document.createElement("section");
+        subsection.className = "archive-subsection";
+        subsection.dataset.subsection = title.toLocaleLowerCase("es").replaceAll(" ", "-");
+        subsection.setAttribute("aria-labelledby", `subsection-${sectionIndex}-${subsectionIndex}`);
+        subsection.innerHTML = `
+          <header class="subsection-heading">
+            <p>SUBAPARTADO / ${String(subsectionIndex).padStart(2, "0")}</p>
+            <h4 id="subsection-${sectionIndex}-${subsectionIndex}">${escapeHtml(title)}</h4>
+            <span>${String(ordered.length).padStart(2, "0")} OBRAS</span>
+          </header>
+          <div class="project-grid"></div>
+        `;
+        parent.append(subsection);
+        gridParent = subsection.querySelector(".project-grid");
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "project-grid";
+        parent.append(grid);
+        gridParent = grid;
+      }
+
+      ordered.forEach((record, index) => {
         const card = projectSpread(record, index);
         if (cardIndex < 8) {
           card.classList.add("is-staggered");
           card.style.setProperty("--stagger-delay", `${cardIndex * 28}ms`);
         }
-        grid.append(card);
+        gridParent.append(card);
         cardIndex += 1;
       });
-      fragment.append(section);
-    });
+    };
+
+    if (sectionSpec.subsections) {
+      const groupedRecords = sectionSpec.records.filter((record) =>
+        sectionSpec.subsections.some((subsection) => subsection.matches(record)),
+      );
+      const ungroupedRecords = sectionSpec.records.filter((record) => !groupedRecords.includes(record));
+      if (ungroupedRecords.length) addGrid(section, ungroupedRecords);
+      sectionSpec.subsections.forEach((subsection, index) => {
+        const subgroup = sectionSpec.records.filter(subsection.matches);
+        if (subgroup.length) addGrid(section, subgroup, subsection.title, index + 1, subsection.rank);
+      });
+    } else {
+      addGrid(section, sectionSpec.records);
+    }
+    fragment.append(section);
+  });
 
   catalog.replaceChildren(fragment);
 }
@@ -490,9 +629,7 @@ function renderDetail(record) {
         </figure>
       `).join("")}</div>`
     : `<p class="gallery-empty">La selección de imágenes interiores está pendiente.</p>`;
-  const originalLink = record.isPdf
-    ? `<a class="detail-original" href="${escapeHtml(record.href)}" download="${escapeHtml(record.filename)}">PDF original</a>`
-    : "";
+  const originalLink = `<div class="detail-document">${documentActionMarkup(record)}</div>`;
   const summary = record.summary
     ? `<p class="detail-summary">${formatInlineMarkup(record.summary)}</p>`
     : "";
@@ -549,6 +686,32 @@ function renderDetail(record) {
   });
 }
 
+function updateDocumentActions(record) {
+  document.querySelectorAll(`[data-document-id="${record.id}"]`).forEach((action) => {
+    const wrapper = action.parentElement;
+    if (wrapper) wrapper.innerHTML = documentActionMarkup(record);
+  });
+}
+
+async function checkDocumentAvailability(record) {
+  try {
+    const response = await fetch(record.href, { method: "HEAD", cache: "no-store" });
+    if (response.status === 404 || response.status === 410) {
+      record.documentAvailable = false;
+      console.warn(`Documento no disponible para ${record.sourcePath} (HTTP ${response.status}).`);
+    } else if (response.ok) {
+      record.documentAvailable = true;
+    } else {
+      record.documentAvailable = "unverified";
+      console.warn(`No se pudo verificar ${record.sourcePath} (HTTP ${response.status}); se conserva el enlace directo.`);
+    }
+  } catch (error) {
+    record.documentAvailable = "unverified";
+    console.warn(`No se pudo verificar el documento ${record.sourcePath}; se conserva el enlace directo.`, error);
+  }
+  updateDocumentActions(record);
+}
+
 function transitionScreen(nextScreen) {
   const screens = [archiveScreen, detailView];
   const previousScreen = activeScreen;
@@ -573,34 +736,34 @@ function transitionScreen(nextScreen) {
   const outgoing = previousScreen.animate(
     [
       { opacity: 1, transform: "translate3d(0, 0, 0)" },
-      { opacity: 0, transform: `translate3d(${nextScreen === detailView ? "-10px" : "10px"}, 0, 0)` },
+      { opacity: 0, transform: `translate3d(${nextScreen === detailView ? "-8px" : "8px"}, 0, 0)` },
     ],
-    { duration: 300, easing: transitionEasing, fill: "both" },
+    { duration: 220, easing: transitionEasing, fill: "both" },
   );
   const mark = nextScreen.querySelector(".seal-mark, .discipline-heading-title .discipline-mark");
   mark?.animate(
     [
-      { opacity: 0.35, transform: "translateX(4px) rotate(-3deg)" },
-      { opacity: 1, transform: "translateX(0) rotate(0)" },
+      { opacity: 0.55, transform: "translateX(3px)" },
+      { opacity: 1, transform: "translateX(0)" },
     ],
-    { duration: 300, easing: transitionEasing },
+    { duration: 220, easing: transitionEasing },
   );
   const heading = nextScreen === detailView
     ? detailContent.querySelector(".detail-heading h1")
     : modeTitle;
   heading?.animate(
     [
-      { opacity: 0.7, transform: "translateY(5px)" },
+      { opacity: 0.7, transform: "translateY(3px)" },
       { opacity: 1, transform: "translateY(0)" },
     ],
-    { duration: 300, easing: transitionEasing },
+    { duration: 220, easing: transitionEasing },
   );
   const incoming = nextScreen.animate(
     [
-      { opacity: 0, transform: `translate3d(${nextScreen === detailView ? "10px" : "-10px"}, 0, 0)` },
+      { opacity: 0, transform: `translate3d(${nextScreen === detailView ? "8px" : "-8px"}, 0, 0)` },
       { opacity: 1, transform: "translate3d(0, 0, 0)" },
     ],
-    { duration: 300, easing: transitionEasing, fill: "both" },
+    { duration: 220, easing: transitionEasing, fill: "both" },
   );
 
   outgoing.onfinish = () => {
@@ -657,19 +820,19 @@ function showLightbox(index, direction = 0) {
   if (!wasOpen) {
     imageLightbox.animate(
       [
-        { opacity: 0, transform: "scale(0.97)" },
+        { opacity: 0, transform: "scale(0.985)" },
         { opacity: 1, transform: "scale(1)" },
       ],
-      { duration: 300, easing: transitionEasing },
+      { duration: 220, easing: transitionEasing },
     );
   }
   if (direction) {
     lightboxImage.animate(
       [
-        { opacity: 0.65, transform: `translateX(${direction * 14}px)` },
+        { opacity: 0.8, transform: `translateX(${direction * 8}px)` },
         { opacity: 1, transform: "translateX(0)" },
       ],
-      { duration: 280, easing: transitionEasing },
+      { duration: 200, easing: transitionEasing },
     );
   }
 }
@@ -694,10 +857,10 @@ filters.addEventListener("click", (event) => {
     headings.slice(0, 8).forEach((element, index) => {
       element.animate(
         [
-          { opacity: 0.55, transform: "translateY(5px)" },
+          { opacity: 0.65, transform: "translateY(3px)" },
           { opacity: 1, transform: "translateY(0)" },
         ],
-        { duration: 280, delay: index * 18, easing: transitionEasing },
+        { duration: 220, delay: index * 18, easing: transitionEasing },
       );
     });
   }
@@ -753,7 +916,7 @@ window.addEventListener("scroll", () => {
       document.documentElement.style.removeProperty("--geometry-parallax");
       return;
     }
-    const offset = Math.max(-18, Math.min(18, window.scrollY * -0.025));
+    const offset = Math.max(-8, Math.min(8, window.scrollY * -0.0125));
     document.documentElement.style.setProperty("--geometry-parallax", `${offset}px`);
   });
 }, { passive: true });
@@ -792,6 +955,7 @@ async function init() {
   buildFilters();
   renderArchive();
   renderRoute();
+  records.forEach((record) => checkDocumentAvailability(record));
 }
 
 init();

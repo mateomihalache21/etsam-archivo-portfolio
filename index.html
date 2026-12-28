@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Archivo visual de 17 obras de Mateo Mihalache Monroy: proyectos, análisis arquitectónico, historia y estudios urbanos.">
+    <meta name="description" content="Portfolio de arquitectura de Mateo Mihalache Monroy: proyectos, análisis, ciudad y publicaciones.">
+    <meta name="theme-color" content="#984a5d">
     <title>Mateo Mihalache Monroy — Portfolio de arquitectura</title>
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=github-release-2026-12-28">
   </head>
   <body>
     <header class="topline">
@@ -22,34 +23,28 @@
       <div id="archive-screen" class="view-screen">
         <div id="archive-intro">
           <section class="cover" aria-labelledby="page-title">
-            <p class="cover-index">ARCHIVO VISUAL / 17 OBRAS · ETSAM · BHT</p>
-            <h1 id="page-title">Archivo<br>de arquitectura</h1>
-            <p class="cover-route">ANÁLISIS · HISTORIA / TEORÍA<br><span>PROYECTOS · CIUDAD Y URBANISMO</span></p>
+            <p class="cover-index"><span>PORTFOLIO DE ARQUITECTURA</span> <i aria-hidden="true">✳</i> ETSAM · BHT</p>
+            <h1 id="page-title">Portfolio<span class="title-period">.</span></h1>
             <div class="cover-mark" aria-hidden="true">
               <span class="geometry-square"></span>
               <span class="geometry-rectangle"></span>
               <span class="geometry-triangle"></span>
               <span class="geometry-rule"></span>
-              <svg class="geometry-math" viewBox="0 0 144 89" fill="none" aria-hidden="true">
-                <path d="M1 88h55V33H1V1h89v89h53V1" />
-                <path d="M1 88a55 55 0 0 1 55-55 34 34 0 0 1 34 34 21 21 0 0 1 21-21 13 13 0 0 1 13 13 8 8 0 0 1 8-8" />
-                <path d="M1 1h89M56 33h34M90 63h21M111 76h13" />
-              </svg>
             </div>
           </section>
 
           <section class="selection-bar" aria-labelledby="mode-title">
             <div>
               <p id="mode-eyebrow" class="mode-eyebrow">PORTFOLIO / 17 OBRAS</p>
-              <h2 id="mode-title" tabindex="-1">Obras por disciplina</h2>
+              <h2 id="mode-title" tabindex="-1">Todo el archivo</h2>
             </div>
           </section>
         </div>
 
         <section id="archivo" class="archive-view" aria-label="Archivo de obras">
-          <section class="catalog-controls" aria-label="Filtrar obras por disciplina">
+          <section class="catalog-controls" aria-label="Navegar por apartados">
             <nav class="filters" id="filters" aria-label="Filtrar por disciplina">
-              <button class="filter is-active" type="button" data-filter="Todos" aria-pressed="true">Todos</button>
+              <button class="filter is-active" type="button" data-filter="todos" aria-pressed="true">Todo el archivo</button>
             </nav>
           </section>
           <div id="catalog" class="catalog" aria-live="polite"></div>
@@ -78,6 +73,6 @@
     <noscript>
       <p class="noscript">El portfolio necesita JavaScript para cargar la selección editorial.</p>
     </noscript>
-    <script src="./app.js" type="module"></script>
+    <script src="./app.js?v=github-release-2026-12-28" type="module"></script>
   </body>
 </html>
