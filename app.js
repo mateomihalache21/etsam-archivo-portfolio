@@ -224,15 +224,8 @@ function normalizeRepositoryPath(path) {
 function normalizeAssetPath(path) {
   if (typeof path !== "string" || !path.trim()) return "";
 
-  const normalized = path.trim().replaceAll("\\", "/").replace(/^\.\/+/, "");
-  const assetMarker = "portfolio/assets/";
-  const markerIndex = normalized.lastIndexOf(assetMarker);
-  if (markerIndex >= 0) return normalized.slice(markerIndex);
-  if (normalized.startsWith("assets/")) return `portfolio/${normalized}`;
-  if (!normalized.includes("/") && /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(normalized)) {
-    return `portfolio/assets/${normalized}`;
-  }
-  return "";
+  const filename = path.trim().replaceAll("\\", "/").split("/").pop();
+  return /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(filename) ? filename : "";
 }
 
 function rootFileUrl(path) {
