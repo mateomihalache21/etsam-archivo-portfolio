@@ -12,15 +12,7 @@ const lightboxImage = document.querySelector("#lightbox-image");
 const lightboxCaption = document.querySelector("#lightbox-caption");
 const lightboxPrevious = document.querySelector("#lightbox-prev");
 const lightboxNext = document.querySelector("#lightbox-next");
-const repositoryBaseUrl = new URL("../", import.meta.url);
-const metadataUrls = [
-  new URL("proyectos_meta.json", repositoryBaseUrl),
-  new URL("docs/proyectos_meta.json", repositoryBaseUrl),
-];
-const indexUrls = [
-  new URL("INDICE_ARCHIVOS.md", repositoryBaseUrl),
-  new URL("docs/INDICE_ARCHIVOS.md", repositoryBaseUrl),
-];
+const repositoryBaseUrl = new URL("./", import.meta.url);
 
 const codeMetadata = {
   "P2-EF-LV": { course: "Proyectos II / Ud. Maruri", discipline: "Proyectos" },
@@ -262,22 +254,6 @@ function normalizeAssetPath(path) {
 function rootFileUrl(path) {
   const normalizedPath = normalizeRepositoryPath(path);
   return new URL(normalizedPath.split("/").map(encodeURIComponent).join("/"), repositoryBaseUrl).href;
-}
-
-async function fetchFirstAvailable(urls, options) {
-  const failures = [];
-
-  for (const url of urls) {
-    try {
-      const response = await fetch(url, options);
-      if (response.ok) return response;
-      failures.push(`${url.href}: HTTP ${response.status}`);
-    } catch (error) {
-      failures.push(`${url.href}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-
-  throw new Error(failures.join("; "));
 }
 
 function paletteFor(code, discipline) {
@@ -1010,17 +986,19 @@ async function init() {
   let metadataError = "";
 
   try {
-    const response = await fetchFirstAvailable(metadataUrls, { cache: "no-cache" });
+    const response = await fetch("./proyectos_meta.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`HTTP ${response.status} en ${response.url}`);
     records = parseMetadata(await response.json());
     console.info(`Catálogo cargado desde ${response.url}: ${records.length} proyectos.`);
   } catch (error) {
     metadataError = error instanceof Error ? error.message : String(error);
-    console.error(`No se pudo cargar o interpretar ${metadataUrls.map((url) => url.href).join(" ni ")}; se probará el índice Markdown.`, error);
+    console.error("No se pudo cargar o interpretar ./proyectos_meta.json; se probará el índice Markdown.", error);
   }
 
   if (!records.length) {
     try {
-      const response = await fetchFirstAvailable(indexUrls, { cache: "no-cache" });
+      const response = await fetch("./INDICE_ARCHIVOS.md", { cache: "no-cache" });
+      if (!response.ok) throw new Error(`HTTP ${response.status} en ${response.url}`);
       records = parseIndex(await response.text());
       if (!records.length) throw new Error("El índice Markdown no contiene archivos compatibles.");
       console.info(`Catálogo de respaldo cargado desde ${response.url}: ${records.length} archivos.`);
@@ -1031,9 +1009,9 @@ async function init() {
         ? `El JSON respondió, pero no se pudo procesar (${metadataError}). También falló el índice de respaldo (${indexError}).`
         : `No se pudo cargar el catálogo (${indexError}). Comprueba la ruta del JSON y del índice en la publicación.`;
       console.error("No se pudo cargar el catálogo del archivo.", {
-        metadataUrls: metadataUrls.map((url) => url.href),
+        metadataUrl: "./proyectos_meta.json",
         metadataError: metadataError || null,
-        indexUrls: indexUrls.map((url) => url.href),
+        indexUrl: "./INDICE_ARCHIVOS.md",
         indexError,
       });
     }
