@@ -14,18 +14,6 @@ const lightboxPrevious = document.querySelector("#lightbox-prev");
 const lightboxNext = document.querySelector("#lightbox-next");
 const repositoryBaseUrl = new URL("./", import.meta.url);
 
-const codeMetadata = {
-  "P2-EF-LV": { course: "Proyectos II / Ud. Maruri", discipline: "Proyectos" },
-  "P3-RIV": { course: "Proyectos 3 / Ud. Arroyo-Pemjean", discipline: "Proyectos" },
-  "P4-TEL": { course: "Proyectos 4 / Aula Garrido", discipline: "Proyectos" },
-  "P5-OLO": { course: "Proyectos 5 / Ud. Maroto", discipline: "Proyectos" },
-  AA: { course: "Análisis de la Arquitectura", discipline: "Análisis" },
-  URB: { course: "Ciudad y Urbanismo", discipline: "Urbanismo" },
-  "CYM-EQ17": { course: "La Ciudad y el Medio", discipline: "Urbanismo" },
-  TC1: { course: "Madrid Histórico", discipline: "Historia/Teoría" },
-  TC2: { course: "Madrid Histórico", discipline: "Historia/Teoría" },
-};
-
 const codePalette = {
   "P2-EF-LV": { accent: "#804255", tint: "#F2E7E9" },
   "P3-RIV": { accent: "#6C4558", tint: "#F0E8EB" },
@@ -221,10 +209,6 @@ function formatDate(value) {
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-function cleanCode(value) {
-  return value.replaceAll("`", "").trim();
-}
-
 function normalizeRepositoryPath(path) {
   if (typeof path !== "string" || !path.trim()) {
     throw new Error("La ruta del archivo está vacía o no es texto.");
@@ -352,19 +336,10 @@ function parseMetadata(manifest) {
       const discipline = metadata.disciplina || "Sin clasificar";
       const sectionMetadata = manifest.secciones?.[discipline];
       const palette = paletteFor(code, discipline);
-      const isPdf = /\.pdf$/i.test(filename);
-      const isImage = /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(filename);
-      if (!isPdf && !isImage) throw new Error(`Tipo de archivo no catalogable: ${path}.`);
-
-      const gallery = Array.isArray(metadata.galeria)
-        ? metadata.galeria
-          .map(normalizeAssetPath)
-          .filter(Boolean)
-          .map(rootFileUrl)
-        : [];
       const coverPath = normalizeAssetPath(
         metadata.portada_img ?? metadata.portada ?? metadata.cover_image ?? metadata.cover,
       );
+      if (!coverPath) throw new Error(`No hay una imagen de portada válida para ${path}.`);
 
       return {
         code,
@@ -374,7 +349,6 @@ function parseMetadata(manifest) {
         discipline,
         filename,
         sourcePath: path,
-        href: rootFileUrl(path),
         title: metadata.titulo || metadata.titulo_tecnico || metadata.curso || "Proyecto académico",
         note: typeof metadata.nota === "string"
           ? metadata.nota
@@ -385,72 +359,11 @@ function parseMetadata(manifest) {
         summary: metadata.resumen && !/^pendiente\b/i.test(metadata.resumen)
           ? metadata.resumen
           : "",
-        coverUrl: coverPath ? rootFileUrl(coverPath) : "",
-        gallery,
-        isPdf,
-        documentAvailable: null,
+        coverUrl: rootFileUrl(coverPath),
         accent: palette.accent,
         tint: palette.tint,
       };
     })
-    .map((record, index) => ({ ...record, id: projectId(index) }));
-}
-
-function parseIndex(markdown) {
-  const found = [];
-
-  for (const line of markdown.split(/\r?\n/)) {
-    if (!line.trim().startsWith("|")) continue;
-
-    const cells = line
-      .trim()
-      .replace(/^\||\|$/g, "")
-      .split("|")
-      .map((cell) => cell.trim());
-
-    if (cells.length < 2 || /^[-: ]+$/.test(cells.join("")) || /^código$/i.test(cells[0])) continue;
-
-    const code = cleanCode(cells[0]);
-    const linkMatch = cells[1].match(/\[([^\]]*)\]\(([^)]+)\)/);
-    if (!linkMatch) continue;
-
-    const filename = linkMatch[1];
-    const indexLink = linkMatch[2].trim().replace(/^</, "").replace(/>$/, "");
-    const sourcePath = normalizeRepositoryPath(
-      decodeURIComponent(indexLink).replace(/^(?:\.\.\/)+/, ""),
-    );
-    const meta = codeMetadata[code] ?? {};
-    const discipline = meta.discipline ?? "No listada";
-    const palette = paletteFor(code, discipline);
-    const isPdf = /\.pdf$/i.test(filename);
-    const isImage = /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp)$/i.test(filename);
-    if (!isPdf && !isImage) continue;
-
-    found.push({
-      code,
-      course: meta.course ?? "No listado",
-      date: "",
-      discipline,
-      filename,
-      href: rootFileUrl(sourcePath),
-      title: meta.course || (code.startsWith("SIN-COD") ? "Proyecto académico" : code),
-      note: "",
-      sectionNote: "",
-      summary: "",
-      coverUrl: isImage ? rootFileUrl(sourcePath) : "",
-      gallery: [],
-      isPdf,
-      accent: palette.accent,
-      tint: palette.tint,
-      sourcePath,
-    });
-  }
-
-  return found
-    .sort((a, b) =>
-      a.sourcePath.localeCompare(b.sourcePath, "es", { sensitivity: "base" })
-      || a.sourcePath.localeCompare(b.sourcePath),
-    )
     .map((record, index) => ({ ...record, id: projectId(index) }));
 }
 
@@ -487,19 +400,6 @@ function recordsForSection(section) {
     }
     return compareChronologically(a, b);
   });
-}
-
-function documentActionMarkup(record) {
-  if (record.documentAvailable === false) {
-    return `<span class="document-action is-unavailable" data-document-id="${record.id}" aria-live="polite">Documento aún no disponible</span>`;
-  }
-  if (record.documentAvailable === null) {
-    return `<span class="document-action is-checking" data-document-id="${record.id}" aria-live="polite">Comprobando documento…</span>`;
-  }
-  const label = record.documentAvailable === "unverified"
-    ? "Abrir archivo ↗"
-    : record.isPdf ? "Abrir PDF ↗" : "Abrir imagen ↗";
-  return `<a class="document-action" data-document-id="${record.id}" href="${escapeHtml(record.href)}" target="_blank" rel="noreferrer noopener">${label}</a>`;
 }
 
 function visibleRecords() {
@@ -554,10 +454,6 @@ function projectSpread(record, index) {
   footer.textContent = record.discipline;
   spread.append(footer);
 
-  const documentAction = document.createElement("div");
-  documentAction.className = "spread-document";
-  documentAction.innerHTML = documentActionMarkup(record);
-  spread.append(documentAction);
   return spread;
 }
 
@@ -676,17 +572,16 @@ function renderArchive() {
 }
 
 function renderDetail(record) {
-  const gallery = record.gallery.length
-    ? `<div class="gallery-grid">${record.gallery.map((url, index) => `
-        <figure class="gallery-item" data-offset="${index % 2 === 0 ? "left" : "right"}">
-          <button class="gallery-expand" type="button" data-gallery-index="${index}" aria-label="Ampliar lámina ${index + 1}: ${escapeHtml(plainText(record.title))}">
-            <img src="${escapeHtml(url)}" alt="Lámina ${index + 1} de ${escapeHtml(plainText(record.title))}" loading="lazy">
+  const gallery = record.coverUrl
+    ? `<div class="gallery-grid">
+        <figure class="gallery-item" data-offset="left">
+          <button class="gallery-expand" type="button" data-gallery-index="0" aria-label="Ampliar portada: ${escapeHtml(plainText(record.title))}">
+            <img src="${escapeHtml(record.coverUrl)}" alt="Portada de ${escapeHtml(plainText(record.title))}" loading="lazy">
           </button>
-          <figcaption>${String(index + 1).padStart(2, "0")} / ${String(record.gallery.length).padStart(2, "0")}</figcaption>
+          <figcaption>PORTADA</figcaption>
         </figure>
-      `).join("")}</div>`
-    : `<p class="gallery-empty">La selección de imágenes interiores está pendiente.</p>`;
-  const originalLink = `<div class="detail-document">${documentActionMarkup(record)}</div>`;
+      </div>`
+    : `<p class="gallery-empty">La imagen de portada no está disponible.</p>`;
   const summary = record.summary
     ? `<p class="detail-summary">${formatInlineMarkup(record.summary)}</p>`
     : "";
@@ -725,15 +620,14 @@ function renderDetail(record) {
       </header>
       <section class="detail-gallery" aria-labelledby="gallery-title">
         <div class="detail-gallery-heading">
-          <h2 id="gallery-title">Láminas interiores</h2>
-          <span>${String(record.gallery.length).padStart(2, "0")} IMÁGENES</span>
+          <h2 id="gallery-title">Imagen de portada</h2>
+          <span>01 IMAGEN</span>
         </div>
         ${gallery}
       </section>
       <footer class="detail-footer">
         ${note}
         ${summary}
-        ${originalLink}
       </footer>
     </article>
   `;
@@ -741,32 +635,6 @@ function renderDetail(record) {
     const image = item.querySelector("img");
     if (image) setImageOrientation(image, item);
   });
-}
-
-function updateDocumentActions(record) {
-  document.querySelectorAll(`[data-document-id="${record.id}"]`).forEach((action) => {
-    const wrapper = action.parentElement;
-    if (wrapper) wrapper.innerHTML = documentActionMarkup(record);
-  });
-}
-
-async function checkDocumentAvailability(record) {
-  try {
-    const response = await fetch(record.href, { method: "HEAD", cache: "no-store" });
-    if (response.status === 404 || response.status === 410) {
-      record.documentAvailable = false;
-      console.warn(`Documento no disponible para ${record.sourcePath} (HTTP ${response.status}).`);
-    } else if (response.ok) {
-      record.documentAvailable = true;
-    } else {
-      record.documentAvailable = "unverified";
-      console.warn(`No se pudo verificar ${record.sourcePath} (HTTP ${response.status}); se conserva el enlace directo.`);
-    }
-  } catch (error) {
-    record.documentAvailable = "unverified";
-    console.warn(`No se pudo verificar el documento ${record.sourcePath}; se conserva el enlace directo.`, error);
-  }
-  updateDocumentActions(record);
 }
 
 function transitionScreen(nextScreen) {
@@ -983,43 +851,19 @@ reducedMotion.addEventListener?.("change", (event) => {
 });
 
 async function init() {
-  let metadataError = "";
-
   try {
     const response = await fetch("./proyectos_meta.json", { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status} en ${response.url}`);
     records = parseMetadata(await response.json());
     console.info(`Catálogo cargado desde ${response.url}: ${records.length} proyectos.`);
   } catch (error) {
-    metadataError = error instanceof Error ? error.message : String(error);
-    console.error("No se pudo cargar o interpretar ./proyectos_meta.json; se probará el índice Markdown.", error);
-  }
-
-  if (!records.length) {
-    try {
-      const response = await fetch("./INDICE_ARCHIVOS.md", { cache: "no-cache" });
-      if (!response.ok) throw new Error(`HTTP ${response.status} en ${response.url}`);
-      records = parseIndex(await response.text());
-      if (!records.length) throw new Error("El índice Markdown no contiene archivos compatibles.");
-      console.info(`Catálogo de respaldo cargado desde ${response.url}: ${records.length} archivos.`);
-    } catch (error) {
-      records = [];
-      const indexError = error instanceof Error ? error.message : String(error);
-      loadError = metadataError
-        ? `El JSON respondió, pero no se pudo procesar (${metadataError}). También falló el índice de respaldo (${indexError}).`
-        : `No se pudo cargar el catálogo (${indexError}). Comprueba la ruta del JSON y del índice en la publicación.`;
-      console.error("No se pudo cargar el catálogo del archivo.", {
-        metadataUrl: "./proyectos_meta.json",
-        metadataError: metadataError || null,
-        indexUrl: "./INDICE_ARCHIVOS.md",
-        indexError,
-      });
-    }
+    records = [];
+    loadError = `No se pudo cargar el catálogo (${error instanceof Error ? error.message : String(error)}). Comprueba ./proyectos_meta.json.`;
+    console.error("No se pudo cargar el catálogo desde ./proyectos_meta.json.", error);
   }
   buildFilters();
   renderArchive();
   renderRoute();
-  records.forEach((record) => checkDocumentAvailability(record));
 }
 
 init();
